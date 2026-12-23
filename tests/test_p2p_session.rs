@@ -620,25 +620,17 @@ fn test_builder_catchup_speed_can_exceed_max_frames_behind() {
 
 #[test]
 #[serial]
-fn test_synchronizing_events_emitted() -> Result<(), GgrsError> {
-    let (mut sess1, mut sess2) = stubs::make_p2p_sessions(7714, 7715);
-    stubs::sync_p2p_sessions(&mut sess1, &mut sess2);
+fn test_session_runs_without_an_answer_from_its_peer() -> Result<(), GgrsError> {
+    // the peer's socket is there, but its session is never polled
+    let (mut sess, _peer) = stubs::make_p2p_sessions(7714, 7715);
+    sess.poll_remote_clients();
+    assert_eq!(sess.current_state(), SessionState::Running);
 
-    let events1: Vec<_> = sess1.events().collect();
-    assert!(events1
-        .iter()
-        .any(|e| matches!(e, GgrsEvent::Synchronizing { .. })));
-    assert!(events1
-        .iter()
-        .any(|e| matches!(e, GgrsEvent::Synchronized { .. })));
+    let events: Vec<_> = sess.events().collect();
+    assert!(matches!(events[..], [GgrsEvent::Synchronized { .. }]));
 
-    let events2: Vec<_> = sess2.events().collect();
-    assert!(events2
-        .iter()
-        .any(|e| matches!(e, GgrsEvent::Synchronizing { .. })));
-    assert!(events2
-        .iter()
-        .any(|e| matches!(e, GgrsEvent::Synchronized { .. })));
+    sess.add_local_input(0, StubInput { inp: 0 })?;
+    assert!(!sess.advance_frame()?.is_empty());
 
     Ok(())
 }

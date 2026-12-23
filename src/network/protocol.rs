@@ -358,10 +358,9 @@ impl<T: Config> UdpProtocol<T> {
 
     pub(crate) fn synchronize(&mut self) {
         assert_eq!(self.state, ProtocolState::Initializing);
-        self.state = ProtocolState::Synchronizing;
-        self.sync_remaining_roundtrips = NUM_SYNC_PACKETS;
+        self.state = ProtocolState::Running;
         self.stats_start_time = millis_since_epoch();
-        self.send_sync_request();
+        self.event_queue.push_back(Event::Synchronized);
     }
 
     pub(crate) fn average_frame_advantage(&self) -> i32 {
