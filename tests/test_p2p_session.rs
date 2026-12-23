@@ -645,6 +645,37 @@ fn test_synchronizing_events_emitted() -> Result<(), GgrsError> {
 
 #[test]
 #[serial]
+fn test_player_confirmed_frame_names_the_player_waited_for() -> Result<(), GgrsError> {
+    let (mut sess1, mut sess2) = stubs::make_p2p_sessions(7790, 7791);
+    stubs::sync_p2p_sessions(&mut sess1, &mut sess2);
+    let mut stub1 = stubs::GameStub::new();
+
+    // player 0 runs ahead on its own; nothing has come from player 1
+    for i in 0..3 {
+        sess1.add_local_input(0, StubInput { inp: i })?;
+        stub1.handle_requests(sess1.advance_frame()?);
+    }
+    assert_eq!(sess1.player_confirmed_frame(0), Some(2));
+    assert_eq!(sess1.player_confirmed_frame(1), Some(ggrs::NULL_FRAME));
+
+    // the input of player 1 for frame 0 arrives
+    sess2.add_local_input(1, StubInput { inp: 0 })?;
+    sess2.advance_frame()?;
+    let deadline = std::time::Instant::now() + stubs::SYNC_TIMEOUT;
+    while sess1.player_confirmed_frame(1) != Some(0) {
+        assert!(std::time::Instant::now() < deadline, "no input arrived");
+        sess1.poll_remote_clients();
+    }
+    assert_eq!(sess1.player_confirmed_frame(0), Some(2));
+
+    sess1.disconnect_player(1)?;
+    assert_eq!(sess1.player_confirmed_frame(1), None);
+
+    Ok(())
+}
+
+#[test]
+#[serial]
 fn test_network_stats_invalid_handles() -> Result<(), GgrsError> {
     let (mut sess1, mut sess2) = stubs::make_p2p_sessions(7716, 7717);
     stubs::sync_p2p_sessions(&mut sess1, &mut sess2);

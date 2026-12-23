@@ -586,6 +586,13 @@ impl<T: Config> P2PSession<T> {
         std::thread::yield_now();
     }
 
+    /// The last frame whose input from `player_handle` is confirmed; None once that player is disconnected.
+    /// The minimum over players is `confirmed_frame`, so this names whose input a stalled session is waiting for.
+    pub fn player_confirmed_frame(&self, player_handle: PlayerHandle) -> Option<Frame> {
+        let status = &self.local_connect_status[player_handle];
+        (!status.disconnected).then_some(status.last_frame)
+    }
+
     /// Returns the current frame of a session.
     pub fn current_frame(&self) -> Frame {
         self.sync_layer.current_frame()
