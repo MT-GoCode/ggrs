@@ -1,3 +1,7 @@
+> **This branch is ggrs 0.13.0 with two changes for the game [Boomerang Flu](https://github.com/MT-GoCode/boomerang-flu), one commit each:**
+> `P2PSession::player_confirmed_frame` tells whose input a session waits for, and a session runs at once, without the sync round trips.
+> Without them ggrs cannot tell a peer's new session from its old one: only use it with a socket that does, for example by a tag on each packet.
+
 # [![GGRS LOGO](./ggrs_logo.png)](https://github.com/gschup/ggrs)
 
 [![crates.io](https://img.shields.io/crates/v/ggrs?style=for-the-badge)](https://crates.io/crates/ggrs)
